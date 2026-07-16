@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vehicle Tracker</title>
+
+<style>
+:root{
+    --bg:#14161a;
+    --card:#1d2026;
+    --card-border:#2a2e37;
+    --accent:#4f8cff;
+    --accent-dim:#33507f;
+    --text:#f2f3f5;
+    --muted:#9aa1ac;
+    --good:#3ecf8e;
+    --bad:#ff6b6b;
+}
+
+*{box-sizing:border-box;}
+
+body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+    background:var(--bg);
+    color:var(--text);
+    margin:0;
+    min-height:100vh;
+}
+
+header{
+    background:linear-gradient(135deg,#1a1d24,#20242c);
+    border-bottom:1px solid var(--card-border);
+    padding:24px 20px;
+    text-align:center;
+}
+
+header h1{
+    margin:0;
+    font-size:26px;
+    font-weight:700;
+    letter-spacing:.3px;
+}
+
+header p{
+    margin:6px 0 0;
+    color:var(--muted);
+    font-size:14px;
+}
+
+.container{
+    max-width:960px;
+    margin:auto;
+    padding:20px;
+}
+
+.toolbar{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:10px;
+    margin-bottom:18px;
+}
+
+button{
+    background:var(--accent);
+    color:white;
+    border:none;
+    padding:11px 18px;
+    border-radius:10px;
+    cursor:pointer;
+    font-size:14px;
+    font-weight:600;
+    transition:background .15s ease;
+}
+
+button:hover{ background:#3d76e0; }
+button:disabled{ background:var(--accent-dim); cursor:default; }
+
+small{ color:var(--muted); font-size:13px; }
+
+.status-pill{
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    font-size:13px;
+    color:var(--muted);
+}
+
+.dot{
+    width:8px;height:8px;border-radius:50%;
+    background:var(--good);
+}
+.dot.bad{ background:var(--bad); }
+
+.grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:16px;
+}
+
+@media (max-width:600px){
+    .grid{ grid-template-columns:1fr; }
+}
+
+.card{
+    background:var(--card);
+    border:1px solid var(--card-border);
+    border-radius:14px;
+    padding:20px;
+    margin-bottom:16px;
+}
+
+.card h2{
+    margin:0 0 14px;
+    font-size:16px;
+    color:var(--muted);
+    text-transform:uppercase;
+    letter-spacing:.6px;
+}
+
+.label{
+    color:var(--muted);
+    font-size:13px;
+    margin-bottom:4px;
+}
+
+.value{
+    font-size:19px;
+    font-weight:600;
+}
+
+a{ color:var(--accent); text-decoration:none; font-weight:600; }
+a:hover{ text-decoration:underline; }
+
+iframe{
+    width:100%;
+    height:420px;
+    border:none;
+    border-radius:10px;
+    display:block;
+}
+
+.trip-row{
+    display:flex;
+    gap:14px;
+    margin-bottom:14px;
+}
+
+.trip-dot{
+    width:10px;height:10px;border-radius:50%;
+    background:var(--accent);
+    margin-top:6px;
+    flex-shrink:0;
+}
+
+.error-box{
+    max-width:640px;
+    margin:60px auto;
+    text-align:center;
+    padding:30px;
+    background:var(--card);
+    border:1px solid var(--card-border);
+    border-radius:14px;
+}
+
+.error-box h2{ color:var(--bad); }
+
+code{
+    background:#000;
+    padding:2px 6px;
+    border-radius:4px;
+    font-size:13px;
+}
+</style>
+
+</head>
+<body>
+
+<header>
+<h1>🚚 Vehicle Tracker</h1>
+<p>Live shipment status via Super Dispatch</p>
+</header>
+
+<div class="container" id="app">
+
+<div class="toolbar">
+  <button id="refreshBtn" onclick="loadData()">Refresh Now</button>
+  <span class="status-pill"><span class="dot" id="statusDot"></span><small id="updated">Loading…</small></span>
+</div>
+
+<div class="grid">
+
+<div class="card">
+<div class="label">Vehicle</div>
+<div id="vehicle" class="value">Loading…</div>
+</div>
+
+<div class="card">
+<div class="label">Status</div>
+<div id="status" class="value">Loading…</div>
+</div>
+
+<div class="card">
+<div class="label">Carrier</div>
+<div id="carrier" class="value">Loading…</div>
+</div>
+
+<div class="card">
+<div class="label">VIN</div>
+<div id="vin" class="value">Loading…</div>
+</div>
+
+</div>
+
+<div class="card">
+<h2>Current Location</h2>
+<div class="value" id="city">Loading…</div>
+<p id="coords" style="color:var(--muted);"></p>
+<a id="maps" target="_blank" rel="noopener">Open in Google Maps →</a>
+</div>
+
+<div class="card">
+<h2>Trip</h2>
+<div class="trip-row">
+  <div class="trip-dot" style="background:var(--good);"></div>
+  <div>
+    <div class="label">Pickup</div>
+    <div id="pickup" class="value" style="font-size:15px;"></div>
+  </div>
+</div>
+<div class="trip-row">
+  <div class="trip-dot" style="background:var(--bad);"></div>
+  <div>
+    <div class="label">Destination</div>
+    <div id="delivery" class="value" style="font-size:15px;"></div>
+  </div>
+</div>
+</div>
+
+<div class="card">
+<h2>Live Map</h2>
+<iframe id="map"></iframe>
+</div>
+
+</div>
+
+<script>
+// Set this to your deployed Cloudflare Worker URL, e.g.
+// "https://truck-tracker.yourname.workers.dev"
+const WORKER_URL = "https://truck-tracker.YOUR-SUBDOMAIN.workers.dev";
+
+const REFRESH_MS = 120000;
+
+async function reverseGeocode(lat, lon){
+  try{
+    const res = await fetch(
+      `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=en`
+    );
+    const j = await res.json();
+    const city = j.city || j.locality || "";
+    const region = j.principalSubdivisionCode ? j.principalSubdivisionCode.split("-").pop() : "";
+    return [city, region].filter(Boolean).join(", ") || "Unknown location";
+  }catch(e){
+    return "";
+  }
+}
+
+async function loadData(){
+  const btn = document.getElementById("refreshBtn");
+  const dot = document.getElementById("statusDot");
+  btn.disabled = true;
+  btn.innerText = "Refreshing…";
+
+  try{
+
+    if (WORKER_URL.includes("YOUR-SUBDOMAIN")) {
+      throw new Error("WORKER_URL is not configured yet. Edit index.html and set it to your deployed worker URL.");
+    }
+
+    const res = await fetch(WORKER_URL);
+    const payload = await res.json();
+
+    if (payload.error) throw new Error(payload.message || "Worker returned an error");
+
+    const s = payload.shipment;
+    const l = payload.location;
+
+    document.getElementById("vehicle").innerText =
+      [s.year, s.make, s.model, s.trim].filter(Boolean).join(" ");
+
+    document.getElementById("status").innerText = s.status || "Unknown";
+    document.getElementById("carrier").innerText = s.carrier?.company_name || "Unknown";
+    document.getElementById("vin").innerText = s.vin || "—";
+    document.getElementById("pickup").innerText = s.pickup_address?.formatted_address || "—";
+    document.getElementById("delivery").innerText = s.delivery_address?.formatted_address || "—";
+
+    if (l) {
+      document.getElementById("coords").innerText = `${l.latitude}, ${l.longitude} · ${new Date(l.time).toLocaleString()}`;
+      document.getElementById("maps").href = `https://www.google.com/maps?q=${l.latitude},${l.longitude}`;
+      document.getElementById("map").src = `https://maps.google.com/maps?q=${l.latitude},${l.longitude}&z=10&output=embed`;
+      document.getElementById("city").innerText = "Locating…";
+      reverseGeocode(l.latitude, l.longitude).then(name => {
+        document.getElementById("city").innerText = name || "Near last known coordinates";
+      });
+    } else {
+      document.getElementById("city").innerText = "No live GPS location available yet";
+    }
+
+    document.getElementById("updated").innerText = "Updated " + new Date().toLocaleString();
+    dot.classList.remove("bad");
+
+  }catch(e){
+
+    dot.classList.add("bad");
+    document.getElementById("updated").innerText = "Update failed";
+
+    document.getElementById("app").insertAdjacentHTML("beforeend", `
+      <div class="error-box">
+        <h2>Unable to load tracking information</h2>
+        <p>${e.message}</p>
+        <p><small>Open DevTools (F12) → Console for details. If WORKER_URL isn't set, deploy worker.js to Cloudflare Workers first and paste the URL into index.html.</small></p>
+      </div>
+    `);
+    console.error(e);
+
+  } finally {
+    btn.disabled = false;
+    btn.innerText = "Refresh Now";
+  }
+}
+
+loadData();
+setInterval(loadData, REFRESH_MS);
+</script>
+
+</body>
+</html>
