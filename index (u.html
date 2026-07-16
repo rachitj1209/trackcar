@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+
+<title>Vehicle Tracker</title>
+
+<style>
+
+body{
+font-family:Arial;
+background:#181818;
+color:white;
+margin:0;
+}
+
+header{
+background:#202020;
+padding:20px;
+text-align:center;
+font-size:30px;
+}
+
+.container{
+max-width:900px;
+margin:auto;
+padding:20px;
+}
+
+
+.card{
+
+background:#262626;
+padding:20px;
+border-radius:12px;
+margin-bottom:20px;
+
+}
+
+
+.grid{
+
+display:grid;
+grid-template-columns:1fr 1fr;
+gap:20px;
+
+}
+
+
+.label{
+
+color:#aaa;
+
+}
+
+
+.value{
+
+font-size:22px;
+
+}
+
+
+button{
+
+background:#2979ff;
+color:white;
+border:0;
+padding:12px;
+border-radius:8px;
+font-size:16px;
+
+}
+
+
+a{
+
+color:#4ea5ff;
+
+}
+
+
+iframe{
+
+width:100%;
+height:450px;
+border:0;
+border-radius:12px;
+
+}
+
+
+</style>
+
+
+</head>
+
+
+<body>
+
+
+<header>
+🚚 Vehicle Tracker
+</header>
+
+
+<div class="container">
+
+
+<button onclick="loadData()">
+Refresh
+</button>
+
+
+<p id="updated">
+Loading...
+</p>
+
+
+
+<div class="grid">
+
+
+<div class="card">
+
+<div class="label">
+Vehicle
+</div>
+
+<div id="vehicle" class="value">
+---
+</div>
+
+</div>
+
+
+
+<div class="card">
+
+<div class="label">
+Status
+</div>
+
+<div id="status" class="value">
+---
+</div>
+
+</div>
+
+
+
+<div class="card">
+
+<div class="label">
+Carrier
+</div>
+
+<div id="carrier" class="value">
+---
+</div>
+
+</div>
+
+
+
+<div class="card">
+
+<div class="label">
+VIN
+</div>
+
+<div id="vin" class="value">
+---
+</div>
+
+</div>
+
+
+</div>
+
+
+
+<div class="card">
+
+<h2>
+Location
+</h2>
+
+
+<p id="coords">
+---
+</p>
+
+
+<a id="maps" target="_blank">
+Open Google Maps
+</a>
+
+
+</div>
+
+
+
+<div class="card">
+
+<h2>
+Trip
+</h2>
+
+
+<b>
+Pickup
+</b>
+
+<p id="pickup">
+---
+</p>
+
+
+<b>
+Destination
+</b>
+
+<p id="delivery">
+---
+</p>
+
+
+</div>
+
+
+
+<div class="card">
+
+<h2>
+Live Map
+</h2>
+
+
+<iframe id="map"></iframe>
+
+
+</div>
+
+
+
+</div>
+
+
+
+<script>
+
+
+const API =
+"https://vehicle-trackerapi.rachitj808.workers.dev/";
+
+
+
+async function loadData(){
+
+
+try{
+
+
+const data =
+await fetch(API)
+.then(r=>r.json());
+
+
+
+const s =
+data.shipment;
+
+
+
+const v =
+(s.vehicles && s.vehicles[0]) || {};
+
+
+
+const l =
+data.location.data.driver.location;
+
+
+
+document.getElementById("vehicle").innerText =
+`${v.year||""} ${v.make||""} ${v.model||""} ${v.trim||""}`.trim();
+
+
+
+document.getElementById("status").innerText =
+s.status;
+
+
+
+document.getElementById("carrier").innerText =
+s.carrier.name;
+
+
+
+document.getElementById("vin").innerText =
+v.vin || "N/A";
+
+
+
+document.getElementById("pickup").innerText =
+s.pickup_driver_address ||
+`${s.pickup.city}, ${s.pickup.state} ${s.pickup.zip}`;
+
+
+
+document.getElementById("delivery").innerText =
+s.delivery_driver_address ||
+`${s.delivery.city}, ${s.delivery.state} ${s.delivery.zip}`;
+
+
+
+document.getElementById("coords").innerHTML =
+`${l.latitude}, ${l.longitude}<br>${l.time}`;
+
+
+
+document.getElementById("maps").href =
+`https://google.com/maps?q=${l.latitude},${l.longitude}`;
+
+
+
+document.getElementById("map").src =
+`https://maps.google.com/maps?q=${l.latitude},${l.longitude}&z=10&output=embed`;
+
+
+
+document.getElementById("updated").innerText =
+"Updated "+new Date().toLocaleString();
+
+
+
+}
+
+catch(e){
+
+document.getElementById("updated").innerText =
+"Error loading tracking";
+
+console.error(e);
+
+}
+
+
+}
+
+
+
+loadData();
+
+
+setInterval(
+loadData,
+120000
+);
+
+
+</script>
+
+
+</body>
+
+</html>
